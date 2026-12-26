@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Coffee Rating</title>
+  <style>
+    body { font-family: Arial; max-width: 500px; margin: 40px auto; }
+    .item { display:flex; justify-content:space-between; padding:12px; border:1px solid #ddd; margin:8px 0; border-radius:8px; }
+    .leader { background:#fff3cd; border-color:#ffc107; font-weight:bold; }
+    button { cursor:pointer; padding:6px 14px; }
+  </style>
+</head>
+<body>
+  <h1>☕ Coffee Rating</h1>
+  <div id="list"></div>
+
+<script>
+async function loadItems() {
+  const res = await fetch('/items');
+  const items = await res.json();
+  render(items);
+}
+
+function render(items) {
+  items.sort((a,b) => b.votes - a.votes);
+  const max = items[0]?.votes || 0;
+  document.getElementById('list').innerHTML = items.map(item => `
+    <div class="item ${item.votes === max && max > 0 ? 'leader' : ''}">
+      <span>${item.votes === max && max > 0 ? '👑 ' : ''}${item.name} - <b id="votes-${item.id}">${item.votes}</b> votes</span>
+      <button onclick="vote(${item.id})">Vote</button>
+    </div>
+  `).join('');
+}
+
+async function vote(id) {
+  const res = await fetch(`/items/${id}/vote`, { method: 'POST' });
+  if (!res.ok) return alert('Item not found');
+  const updated = await res.json();
+  // Server reply nunchi count update, taravatha sort kosam reload
+  document.getElementById(`votes-${id}`).textContent = updated.votes;
+  loadItems();
+}
+
+loadItems();
+</script>
+</body>
+</html>
